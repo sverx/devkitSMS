@@ -46,27 +46,56 @@ _Bool CV_NMI_srv_pending;
 void (*SG_theFrameInterruptHandler)(void);
 #endif
 
+#pragma save
+#pragma disable_warning 85
+void SG_VDPwrite (unsigned char lo, unsigned char hi)  __naked __preserves_regs(b,c,d,e,h,l,iyh,iyl) {
+  // lo in A
+  // hi in L
+
+  VDP_SEMAPHORE_ON;
+
+__asm
+  out (#_VDPControlPort),a
+  ld a,l
+  out (#_VDPControlPort),a
+__endasm;
+
+  VDP_SEMAPHORE_OFF;
+
+__asm
+  ret
+__endasm;
+}
+#pragma restore
+
+#define HI(x)       ((x)>>8)
+#define LO(x)       ((x)&0xFF)
+
 void SG_VDPturnOnFeature (unsigned int feature) {
   /* turns on a VDP feature */
-  VDPReg[HI(feature)]|=LO(feature);
-  SG_write_to_VDPRegister(HI(feature), VDPReg[HI(feature)]);
+  unsigned char r=HI(feature);
+  unsigned char v=LO(feature)|VDPReg[r];
+  VDPReg[r]=v;
+  SG_VDPwrite(v,r|0x80);
 }
 
 void SG_VDPturnOffFeature (unsigned int feature) {
   /* turns off a VDP feature */
-  VDPReg[HI(feature)]&=~LO(feature);
-  SG_write_to_VDPRegister(HI(feature), VDPReg[HI(feature)]);
+  unsigned char r=HI(feature);
+  unsigned char v=~(LO(feature))&VDPReg[r];
+  VDPReg[r]=v;
+  SG_VDPwrite(v,r|0x80);
 }
 
 void SG_init (void) {
-  unsigned char i;
-  for (i=0;i<8;i++)
-    SG_write_to_VDPRegister (i, VDPReg_init[i]);
+  unsigned char r;
+  for (r=0;r<8;r++)
+    SG_VDPwrite(VDPReg_init[r],r|0x80);
 #ifdef TARGET_CV
   unsigned char VDPStatus=VDPStatusPort;          /* ensure there are no interrupts waiting aknowledgement in the VDP */
 #endif
-  SG_set_address_VRAM(SATADDRESS);                /* ensure the sprites table is empty */
-  VDPDataPort=0xD0;
+  SG_VDPwrite(LO(SATADDRESS),HI(SATADDRESS)|0x40);
+  VDPDataPort=0xD0;                               /* ensure the sprites table is empty */
 }
 
 void SG_waitForVBlank (void) {

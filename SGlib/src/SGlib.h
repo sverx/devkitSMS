@@ -108,7 +108,7 @@ volatile __at (0xfffc) unsigned char SRAM_bank_to_be_mapped_on_slot2;
 #define SG_disableSRAM()       SRAM_bank_to_be_mapped_on_slot2=0x00
 
 /* SRAM access is as easy as accessing an array of char */
-__at (0x8000) unsigned char SG_SRAM[];
+__at (0x8000) unsigned char SG_SRAM[16384];
 #else
 /* ColecoVision MegaCart ROM bankswitching */
 volatile __at (0xffff) unsigned char CV_MEGACART_BANKSWITCH[];

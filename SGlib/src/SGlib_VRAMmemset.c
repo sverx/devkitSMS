@@ -49,26 +49,3 @@ __asm
 __endasm;
 }
 #pragma restore
-
-//~ inline void SG_byte_to_VDP_data (unsigned char data) {
-  //~ /* INTERNAL FUNCTION */
-  //~ VDPDataPort = data;
-//~ }
-
-//~ void SG_VRAMmemset (unsigned int dst, unsigned char value, unsigned int size) {
-  //~ SG_set_address_VRAM(dst);
-  //~ while (size>0) {
-    //~ SG_byte_to_VDP_data(value);
-    //~ size--;
-  //~ }
-//~ }
-
-//~ void SG_VRAMmemsetW (unsigned int dst, unsigned int value, unsigned int size) {
-  //~ SG_set_address_VRAM(dst);
-  //~ while (size>0) {
-    //~ SG_byte_to_VDP_data(LO(value));
-    //~ WAIT_VRAM;                          /* ensure we're not pushing data too fast */
-    //~ SG_byte_to_VDP_data(HI(value));
-    //~ size-=2;
-  //~ }
-//~ }
