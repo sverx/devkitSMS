@@ -9,41 +9,44 @@
 #include <stdbool.h>
 
 /* the VDP registers initialization value */
-const unsigned char VDPReg_init[8]={
-  0x02, // 'Graphics II' video mode
-  0xa0, // 16 KiB VRAM, screen off, VBlank IRQ active, 8×8 sprites (not zoomed)
-  0x06, // PN bits 13-10 = 0 1 1 0         (address = $1800)
-  0xff, // CT bits 13-7  = 1 x x x x x x x (address = $2000)
-  0x03, // PG bits 13-11 = 0 x x           (address = $0000)
-  0x36, // SA bits 13-7  = 0 1 1 0 1 1 0   (address = $1B00)
-  0x07, // SG bits 13-11 = 1 1 1           (address = $3800)
-  0x01  // black backdrop
+const unsigned char VDPReg_init
+#ifdef SMSVDP_SUPPORT
+[11]
+#else
+[8]
+#endif
+  ={
+  0x02, // reg0: 'Graphics II' video mode
+  0xa0, // reg1: 16 KiB VRAM, screen off, VBlank IRQ active, 8×8 sprites (not zoomed)
+  0x06, // reg2: PN bits 13-10 = 0 1 1 0         (address = $1800)
+  0xff, // reg3: CT bits 13-7  = 1 x x x x x x x (address = $2000)
+  0x03, // reg4: PG bits 13-11 = 0 x x           (address = $0000)
+  0x36, // reg5: SA bits 13-7  = 0 1 1 0 1 1 0   (address = $1B00)
+  0x07, // reg6: SG bits 13-11 = 1 1 1           (address = $3800)
+  0x01  // reg7: black backdrop
+#ifdef SMSVDP_SUPPORT
+  , 0x00, 0x00,
+  0xFF  // regA: line IRQ counter
+#endif
 };
 
 /* the VDP registers #0 and #1 'shadow' RAM */
 unsigned char VDPReg[2]={0x02, 0xa0};
 
-volatile bool VDPBlank;   // used by INTerrupt
+volatile bool VDPBlank;   // used by INTerrupt (SG-1000) or by NMI (ColecoVision)
 
 volatile unsigned int KeysStatus, PreviousKeysStatus;
+
 #ifdef TARGET_CV
 volatile unsigned char PadsStatus;
-#endif
-
-#ifndef TARGET_CV
-volatile bool PauseRequested;   // used by NMI
+#else
+volatile bool PauseRequested;   // used by NMI (SG-1000)
 #endif
 
 /* ColecoVision VDP/NMI semaphore variables */
 #ifdef TARGET_CV
 _Bool CV_VDP_op_pending;
 _Bool CV_NMI_srv_pending;
-#endif
-
-#ifndef NO_FRAME_INT_HOOK
-/* If non-NULL, will be called by SG_isr after acknowledging */
-/* the interrupt and reading controller status */
-void (*SG_theFrameInterruptHandler)(void);
 #endif
 
 #pragma save
@@ -89,7 +92,7 @@ void SG_VDPturnOffFeature (unsigned int feature) {
 
 void SG_init (void) {
   unsigned char r;
-  for (r=0;r<8;r++)
+  for (r=0;r<sizeof(VDPReg_init);r++)
     SG_VDPwrite(VDPReg_init[r],r|0x80);
 #ifdef TARGET_CV
   unsigned char VDPStatus=VDPStatusPort;          /* ensure there are no interrupts waiting aknowledgement in the VDP */
@@ -104,9 +107,18 @@ void SG_waitForVBlank (void) {
 }
 
 #ifndef NO_FRAME_INT_HOOK
+/* If non-NULL, will be called by SG_isr after acknowledging */
+/* the interrupt and reading controller status */
+void (*SG_theFrameInterruptHandler)(void);
+
 void SG_setFrameInterruptHandler (void (*theHandlerFunction)(void)) __z88dk_fastcall {
   SG_theFrameInterruptHandler=theHandlerFunction;
 }
+#endif
+
+#ifdef AUTODETECT_SPRITE_OVERFLOW
+  bool VDPSpriteOverflow;
+  bool VDPSpriteCollision;
 #endif
 
 /* Interrupt Service Routines */
@@ -117,7 +129,9 @@ void SG_isr (void) __critical __interrupt(0) {
   VDPSpriteOverflow=(VDPStatus & 0x40);
   VDPSpriteCollision=(VDPStatus & 0x20);
 #endif
+#ifdef SMSVDP_SUPPORT
   if (VDPStatus & 0x80) {
+#endif
     VDPBlank=true;         /* frame interrupt */
     /* read pad input */
     PreviousKeysStatus=KeysStatus;
@@ -127,11 +141,19 @@ void SG_isr (void) __critical __interrupt(0) {
       SG_theFrameInterruptHandler();
     }
 #endif
+#ifdef SMSVDP_SUPPORT
   }
+#endif
 }
 
-void SG_nmi_isr (void) __critical __interrupt {   /* this is for NMI */
-  PauseRequested = true;
+void SG_nmi_isr (void) __naked {   /* this is for SG-1000/SC-3000 NMI */
+    __asm
+    push hl
+    ld hl,#_PauseRequested
+    ld (hl),#0x01
+    pop hl
+    retn
+  __endasm;
 }
 #else
 void SG_isr_process (void) __naked {
