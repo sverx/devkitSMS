@@ -7,6 +7,10 @@
 // #define TARGET_CV
 /* to recompile the library for the ColecoVision */
 
+#ifndef MAXSPRITES
+#define MAXSPRITES      32
+#endif
+
 /*  --------------------------------------------------------- *
         VRAM memory map
 
@@ -111,8 +115,8 @@ volatile __at (0xfffc) unsigned char SRAM_bank_to_be_mapped_on_slot2;
 __at (0x8000) unsigned char SG_SRAM[16384];
 #else
 /* ColecoVision MegaCart ROM bankswitching */
-volatile __at (0xffff) unsigned char CV_MEGACART_BANKSWITCH[];
-#define SG_mapROMBank(n)       CV_MEGACART_BANKSWITCH[-((n)&0x3F)]=(n)
+volatile __at (0xffff-0x3f) unsigned char CV_MEGACART_BANKSWITCH[0x40];
+#define SG_mapROMBank(n)       CV_MEGACART_BANKSWITCH[(0x3F-(n))&0x3F]=(n)
 #endif
 
 /* macros to load patterns, their attributes (colours) and sprites into VRAM */

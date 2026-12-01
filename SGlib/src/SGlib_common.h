@@ -4,10 +4,6 @@
    code: na_th_an, sverx
    ************************************************** */
 
-#ifndef MAXSPRITES
-#define MAXSPRITES      32
-#endif
-
 /* define VDPControlPort (SDCC z80 syntax) */
 __sfr __at 0xBF VDPControlPort;
 /* define VDPStatusPort */

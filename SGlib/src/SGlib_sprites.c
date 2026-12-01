@@ -8,7 +8,7 @@
 #include "SGlib_common.h"
 #include <stdbool.h>
 
-unsigned int  spritesHeight=8, spritesWidth=8;
+unsigned char spritesHeight=8, spritesWidth=8;
 unsigned char SpriteTable[MAXSPRITES*4];
 unsigned char SpriteNextFree;
 
@@ -127,12 +127,12 @@ __asm
     jr z,_no_sprites
     add a,a
     add a,a
-    ld b,a                  ; now B is number of used sprites*4
+    ld b,a                  ; now A=B=number of used sprites*4
     ld hl,#_SpriteTable
 _inner_loop:
     outi                    ; 16 cycles
     jr nz,_inner_loop       ; 12 cycles = 28 (VRAM safe)
-    cp #32                  ;  7 cycles
+    cp #32*4                ;  7 cycles
     ret z                   ;  5 cycles when ret not taken
 _no_sprites:
     ld a,#0xD0              ;  7 cycles = 31 (VRAM safe)
