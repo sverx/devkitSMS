@@ -7,7 +7,9 @@
 #include "SGlib_common.h"
 #include <stdbool.h>
 
-extern unsigned int  spritesHeight, spritesWidth;
+extern unsigned char spritesHeight, spritesWidth;
+extern unsigned char SpriteTable[MAXSPRITES*4];
+extern unsigned char SpriteNextFree;
 
 #ifdef AUTODETECT_SPRITE_OVERFLOW
 extern unsigned char spriteOverflowFlipflop=0;
@@ -15,13 +17,6 @@ extern unsigned char spriteOverflowCounter;
 extern volatile bool VDPSpriteCollision=false;
 extern volatile bool VDPSpriteOverflow=false;
 #endif
-
-#if MAXSPRITES==32
-extern unsigned char SpriteTable[MAXSPRITES*4];
-#else
-extern unsigned char SpriteTable[(MAXSPRITES+1)*4];
-#endif
-extern unsigned char SpriteNextFree;
 
 unsigned char clipWin_x0=0, clipWin_y0=0, clipWin_x1=255, clipWin_y1=191;    // this is SG_setClippingWindow (0, 0, 255, 191);
 
