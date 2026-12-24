@@ -59,7 +59,8 @@ void SG_setSpriteMode (unsigned char mode);
 #define SG_SPRITEMODE_ZOOMED           0x02
 #define SG_SPRITEMODE_LARGE_ZOOMED     0x03
 
-#define SG_setBackdropColor(color)     SG_write_to_VDPRegister(0x07,(color));
+void SG_VDPwrite (unsigned char lo, unsigned char hi)  __naked __preserves_regs(b,c,d,e,h,l,iyh,iyl);
+#define SG_setBackdropColor(color)     SG_VDPwrite((color),0x87)
 #define SG_COLOR_TRANSPARENT           0x00
 #define SG_COLOR_BLACK                 0x01
 #define SG_COLOR_MEDIUM_GREEN          0x02
